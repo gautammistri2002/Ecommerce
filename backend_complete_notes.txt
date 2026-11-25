@@ -1,0 +1,388 @@
+================================================================================
+ELECTROMART - COMPLETE JAVA BACKEND & SERVER GUIDE (NOTEPAD COPY NOTE)
+================================================================================
+
+This document explains every single file in the backend, why it was created,
+what makes it important, and what stays FIXED (SAME) vs what CHANGES when you
+create any other software (like a Billing Software, Hospital System, etc.).
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS:
+--------------------------------------------------------------------------------
+1. WHAT IS POM.XML? (FOR COMPLETE BEGINNERS)
+2. WHAT IS SERVER.JS AND WHY WAS IT CREATED?
+3. DETAILED FILE-BY-FILE BREAKDOWN OF ALL JAVA BACKEND FILES:
+   - 3.1 Main Entry Point: ElectromartBackendApplication.java
+   - 3.2 Configuration Files: SecurityConfig.java, CorsConfig.java
+   - 3.3 Controller Layer: AuthController.java
+   - 3.4 Service Layer: AuthService.java
+   - 3.5 Repository Layer: UserRepository.java, PasswordResetTokenRepository.java
+   - 3.6 Model (Entity) Layer: User.java, PasswordResetToken.java
+   - 3.7 DTO Layer: ApiResponse.java, LoginRequest.java, RegisterRequest.java,
+                    SendOtpRequest.java, ResetPasswordRequest.java
+   - 3.8 Properties: application.properties
+4. SUMMARY TABLE: WHAT IS FIXED (SAME) VS WHAT CHANGES IN NEW SOFTWARE
+================================================================================
+
+
+================================================================================
+1. WHAT IS POM.XML? (FOR COMPLETE BEGINNERS)
+================================================================================
+
+What does "POM" mean?
+POM stands for "Project Object Model". It is the configuration file used by 
+Apache Maven (the build tool for Java).
+
+Real-World Analogy:
+Think of `pom.xml` as a "Grocery Shopping List" or "Recipe Ingredients List":
+When you cook a cake, you don't make flour, sugar, or eggs from scratch; you buy
+them from the store. 
+Similarly, in Java, you don't write a web server, a database connector, or an
+encryption tool from scratch. You write their names in `pom.xml`, and Maven
+automatically downloads those pre-built tools (called .jar libraries) from the 
+internet (Maven Central Repository) into your project!
+
+BREAKDOWN OF POM.XML IN OUR PROJECT:
+------------------------------------
+1. `<parent>` (spring-boot-starter-parent version 3.2.5):
+   - The master parent template provided by Spring Boot. It gives you all the
+     default configurations and compatible versions automatically.
+
+2. `<groupId>com.electromart</groupId>` & `<artifactId>electromart-backend</artifactId>`:
+   - Your project's unique name and identity.
+
+3. `<properties> <java.version>17</java.version> </properties>`:
+   - Tells Maven to compile using Java 17.
+
+4. THE 5 MAIN DEPENDENCIES (THE LIBRARIES):
+   a) `spring-boot-starter-web`:
+      - Provides the embedded Apache Tomcat Web Server (port 8080).
+      - Provides Spring MVC (annotations like @RestController, @PostMapping).
+      - Provides Jackson (automatically converts Java objects to JSON).
+
+   b) `spring-boot-starter-data-jpa`:
+      - Provides Hibernate and JPA (Java Persistence API).
+      - Connects Java classes directly to MySQL tables without writing raw SQL.
+
+   c) `spring-boot-starter-security`:
+      - Provides BCryptPasswordEncoder for one-way secure password hashing.
+      - Provides security filters and firewall rules.
+
+   d) `mysql-connector-j`:
+      - The official MySQL JDBC driver that allows Java to talk to MySQL port 3306.
+
+   e) `spring-boot-starter-test`:
+      - Tools for writing unit and integration tests.
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g., Billing Software):
+- What stays the SAME:
+  All 5 dependencies (`starter-web`, `starter-data-jpa`, `starter-security`,
+  `mysql-connector-j`, `starter-test`). Every database-driven web software uses
+  these exact same 5 libraries.
+- What CHANGES:
+  Only the name (`<artifactId>billing-backend</artifactId>`).
+
+
+================================================================================
+2. WHAT IS SERVER.JS AND WHY WAS IT CREATED?
+================================================================================
+
+Location: `backend/server.js`
+
+What is it?
+It is a standalone lightweight server written in pure Node.js (JavaScript).
+It handles the exact same 5 endpoints on port 8080:
+- GET  /api/auth/health
+- POST /api/auth/send-otp
+- POST /api/auth/register
+- POST /api/auth/login
+- POST /api/auth/reset-password
+
+Why was it created?
+In case a developer does not have Java, Maven, or MySQL installed/configured on
+their computer, they can simply type `node backend/server.js` and test the
+frontend immediately without needing MySQL or Spring Boot!
+
+IF YOU CREATE ANOTHER SOFTWARE:
+- In production, you only need Spring Boot (`ElectromartBackendApplication.java`).
+  `server.js` was just an optional development mock helper.
+
+
+================================================================================
+3. DETAILED FILE-BY-FILE BREAKDOWN OF ALL JAVA BACKEND FILES
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 MAIN ENTRY POINT: ElectromartBackendApplication.java
+--------------------------------------------------------------------------------
+Location: `backend/src/main/java/com/electromart/ElectromartBackendApplication.java`
+
+Code:
+    @SpringBootApplication
+    public class ElectromartBackendApplication {
+        public static void main(String[] args) {
+            SpringApplication.run(ElectromartBackendApplication.class, args);
+        }
+    }
+
+Why it was created:
+It is the ignition key and starting gate of the application. 
+
+What it does:
+1. Starts the embedded Tomcat server on port 8080.
+2. Reads `application.properties` and connects to MySQL on port 3306.
+3. Automatically scans all packages and activates Controllers, Services,
+   and Repositories.
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g. Billing Software):
+- What stays the SAME:
+  `@SpringBootApplication`, `main` method, `SpringApplication.run(...)`.
+- What CHANGES:
+  Only the class name: e.g., `BillingBackendApplication`.
+
+
+--------------------------------------------------------------------------------
+3.2 CONFIGURATION FILES:
+--------------------------------------------------------------------------------
+
+A) CorsConfig.java
+Location: `backend/src/main/java/com/electromart/config/CorsConfig.java`
+
+Why it was created:
+By default, web browsers BLOCK a website running on one port (like VS Code
+Live Server on port 5500) from requesting data from another port (like Spring
+Boot on port 8080). This browser protection is called "CORS" (Cross-Origin
+Resource Sharing).
+
+What it does:
+It explicitly tells the browser: "Allow requests coming from port 5500 / file://
+to access any endpoint under `/api/**` using GET, POST, PUT, DELETE."
+
+IF YOU CREATE ANOTHER SOFTWARE:
+- 100% REUSABLE AS-IS! You copy and paste this exact file into any project.
+
+
+B) SecurityConfig.java
+Location: `backend/src/main/java/com/electromart/config/SecurityConfig.java`
+
+Why it was created:
+Spring Security by default locks down all endpoints and requires a generated
+password.
+
+What it does:
+1. Disables CSRF (Cross-Site Request Forgery) protection so REST API testing
+   tools (like Postman and frontend fetch) can send POST requests freely.
+2. Tells Spring Security: `.requestMatchers("/api/**").permitAll()` so anyone
+   can access the auth endpoints without being blocked.
+
+IF YOU CREATE ANOTHER SOFTWARE:
+- 95% REUSABLE! You copy and paste it, and if you have new public endpoints,
+  you add them to `.requestMatchers()`.
+
+
+--------------------------------------------------------------------------------
+3.3 CONTROLLER LAYER: AuthController.java
+--------------------------------------------------------------------------------
+Location: `backend/src/main/java/com/electromart/controller/AuthController.java`
+
+Analogy: "The Receptionist / Front Desk"
+
+Why it was created:
+A controller is the door through which the outside world (browser / Postman)
+communicates with your backend.
+
+What it does:
+1. Uses `@RestController` and `@RequestMapping("/api/auth")`.
+2. Maps HTTP endpoints:
+   - `GET  /api/auth/health`         -> Checks if backend is alive
+   - `POST /api/auth/send-otp`       -> Receives email, calls service to send OTP
+   - `POST /api/auth/register`       -> Receives user details + OTP, registers user
+   - `POST /api/auth/login`          -> Receives email + password, verifies credentials
+   - `POST /api/auth/reset-password` -> Receives email, OTP, new password
+3. It does NOT do heavy calculations. It passes the data to `AuthService` and
+   returns HTTP 200 OK or HTTP 400 Bad Request.
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g. Billing Software):
+- What stays the SAME:
+  The Controller pattern: `@RestController`, `@PostMapping`, returning `ResponseEntity<ApiResponse>`.
+- What CHANGES:
+  The endpoints and controller names. Instead of `AuthController`, you create:
+  - `InvoiceController.java` (`POST /api/invoices`, `GET /api/invoices/{id}`)
+  - `CustomerController.java` (`GET /api/customers`, `POST /api/customers`)
+
+
+--------------------------------------------------------------------------------
+3.4 SERVICE LAYER: AuthService.java
+--------------------------------------------------------------------------------
+Location: `backend/src/main/java/com/electromart/service/AuthService.java`
+
+Analogy: "The Brain / Executive Chef"
+
+Why it was created:
+To keep business logic separate from HTTP requests. All calculations, rules,
+validations, and security checks happen here.
+
+What it does:
+1. OTP Generation: Generates random 6-digit numbers (`generateOtp()`).
+2. OTP Storage & Expiry: Stores OTPs in a thread-safe `ConcurrentHashMap` with a
+   5-minute expiration time.
+3. Password Hashing: Uses `BCryptPasswordEncoder` to securely encrypt passwords
+   before saving to MySQL.
+4. Login Verification: Uses `passwordEncoder.matches(plainPassword, hash)` to
+   verify credentials without ever decrypting the password.
+5. User Data Formatting: Strips the password hash before sending user profile data
+   back to the browser.
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g. Billing Software):
+- What stays the SAME:
+  The Service pattern: using `@Service`, dependency injection of repositories,
+  returning business responses.
+- What CHANGES:
+  The business logic! Instead of `AuthService`, you write `BillingService.java`:
+  - Calculate subtotal = (quantity * unitPrice)
+  - Calculate GST/tax = subtotal * 0.18
+  - Calculate grand total = subtotal + GST - discount
+  - Generate invoice PDF
+
+
+--------------------------------------------------------------------------------
+3.5 REPOSITORY LAYER: UserRepository.java & PasswordResetTokenRepository.java
+--------------------------------------------------------------------------------
+Locations:
+- `backend/src/main/java/com/electromart/repository/UserRepository.java`
+- `backend/src/main/java/com/electromart/repository/PasswordResetTokenRepository.java`
+
+Analogy: "The Database Librarian"
+
+Why it was created:
+In older Java applications, programmers had to write 30 lines of JDBC code and
+raw SQL strings (`SELECT * FROM users WHERE...`) for every database query.
+Spring Data JPA eliminates all that boilerplate!
+
+What it does:
+By simply extending `JpaRepository<User, Integer>`, Spring automatically creates
+all CRUD methods for you:
+- `save(user)`          -> INSERT or UPDATE
+- `findById(id)`        -> SELECT by Primary Key
+- `findAll()`           -> SELECT all rows
+- `deleteById(id)`      -> DELETE row
+
+Custom methods are written as simple method names:
+- `Optional<User> findByEmailIgnoreCase(String email);`
+- `boolean existsByEmailIgnoreCase(String email);`
+Spring reads the method name and writes the SQL query automatically!
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g. Billing Software):
+- What stays the SAME:
+  Extending `JpaRepository<Entity, IdType>`.
+- What CHANGES:
+  The entities you query. In a Billing system you create:
+  - `InvoiceRepository extends JpaRepository<Invoice, Long>`
+    (with custom method: `findByInvoiceNumber(String invNo)`)
+  - `CustomerRepository extends JpaRepository<Customer, Long>`
+
+
+--------------------------------------------------------------------------------
+3.6 MODEL (ENTITY) LAYER: User.java & PasswordResetToken.java
+--------------------------------------------------------------------------------
+Locations:
+- `backend/src/main/java/com/electromart/model/User.java`
+- `backend/src/main/java/com/electromart/model/PasswordResetToken.java`
+
+Analogy: "The Blueprint / Table Mirror"
+
+Why it was created:
+These classes map directly to your MySQL tables. Each variable in the Java class
+represents a column in the database table.
+
+Annotations used:
+- `@Entity`: Tells Hibernate this is a database table.
+- `@Table(name = "users")`: The exact MySQL table name.
+- `@Id` & `@GeneratedValue`: Marks the Primary Key (Auto Increment).
+- `@Column`: Specifies column constraints (nullable = false, unique = true).
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g. Billing Software):
+- What stays the SAME:
+  Annotations: `@Entity`, `@Table`, `@Id`, `@GeneratedValue`, `@Column`.
+- What CHANGES:
+  The table columns! In Billing software, you create:
+  `Invoice.java` (fields: invoiceNumber, customerName, subtotal, tax, grandTotal, date).
+
+
+--------------------------------------------------------------------------------
+3.7 DTO (DATA TRANSFER OBJECT) LAYER
+--------------------------------------------------------------------------------
+Location: `backend/src/main/java/com/electromart/dto/`
+
+Files:
+1. `ApiResponse.java`:
+   Standard response envelope: `{ "success": true/false, "message": "...", "data": {...} }`.
+2. `LoginRequest.java`: Holds `{ "email": "...", "password": "..." }`.
+3. `RegisterRequest.java`: Holds `{ "name": "...", "email": "...", "password": "...", "otp": "..." }`.
+4. `SendOtpRequest.java`: Holds `{ "email": "...", "purpose": "..." }`.
+5. `ResetPasswordRequest.java`: Holds `{ "email": "...", "otp": "...", "newPassword": "..." }`.
+
+Why DTOs are created:
+Security & Clean Design! You should never expose your raw database Entity
+directly to the web. DTOs only contain the exact fields the user is allowed
+to send or receive.
+
+IF YOU CREATE ANOTHER SOFTWARE (e.g. Billing Software):
+- What stays the SAME:
+  `ApiResponse.java` (used across all software).
+- What CHANGES:
+  Create new DTOs for your business:
+  - `CreateInvoiceRequest.java` (customerName, items list, discountPercent)
+  - `PaymentRequest.java` (invoiceId, paymentMode, amount)
+
+
+--------------------------------------------------------------------------------
+3.8 APPLICATION SETTINGS: application.properties
+--------------------------------------------------------------------------------
+Location: `backend/src/main/resources/application.properties`
+
+Why it was created:
+To keep environment configurations (passwords, ports, URLs) separate from Java
+code so you don't have to recompile your code when settings change.
+
+Key settings explained:
+- `server.port=8080`: Defines what network port the server listens on.
+- `spring.datasource.url=jdbc:mysql://localhost:3306/electromart`: MySQL location.
+- `spring.datasource.username=root` & `password=root`: MySQL credentials.
+- `spring.jpa.hibernate.ddl-auto=update`: Automatically updates database tables
+  if you add new fields to your Java Entity classes.
+- `spring.jpa.show-sql=true`: Prints SQL queries in your console for debugging.
+- `app.otp.expiry-minutes=5`: Custom setting for OTP validity duration.
+
+IF YOU CREATE ANOTHER SOFTWARE:
+- What stays the SAME:
+  All driver, port, and Hibernate settings.
+- What CHANGES:
+  Only the database name: `jdbc:mysql://localhost:3306/billing_db`.
+
+
+================================================================================
+4. SUMMARY TABLE: WHAT IS FIXED (SAME) VS WHAT CHANGES IN ANY SOFTWARE
+================================================================================
+
++--------------------------------+---------------+-----------------------------+
+| FILE / COMPONENT               | STATUS        | EXPLANATION                 |
++--------------------------------+---------------+-----------------------------+
+| pom.xml dependencies           | FIXED (SAME)  | Web, JPA, MySQL, Security   |
+| CorsConfig.java                | FIXED (SAME)  | Copy-paste 100% as-is       |
+| SecurityConfig.java            | FIXED (SAME)  | Copy-paste 95% as-is        |
+| ApiResponse.java               | FIXED (SAME)  | Standard JSON response box  |
+| application.properties format  | FIXED (SAME)  | Only change database name   |
+| 4-Layer MVC Architecture       | FIXED (SAME)  | Controller->Service->Repo   |
+|                                |               |                             |
+| Entity / Model Classes         | CHANGES       | User -> Invoice, Customer   |
+| Repository Interfaces          | CHANGES       | UserRepository -> InvRepo   |
+| Service Business Logic         | CHANGES       | Auth rules -> Tax/Bills     |
+| Controller Endpoints           | CHANGES       | /api/auth -> /api/invoices  |
+| Request DTOs                   | CHANGES       | LoginRequest -> InvoiceReq  |
++--------------------------------+---------------+-----------------------------+
+
+================================================================================
+END OF GUIDE - SAFE TO COPY INTO NOTEPAD
+================================================================================
+
